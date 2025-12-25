@@ -1,0 +1,557 @@
+# 全面的YAML格式测试用例
+
+# 测试用例格式说明：
+# - test_case_id: 测试用例唯一标识符
+# - test_objective: 测试目标，明确测试什么功能
+# - preconditions: 测试前置条件
+# - test_steps: 详细的测试步骤，包含每个步骤的具体操作
+# - expected_results: 每个测试步骤对应的预期结果
+# - test_data: 测试数据
+# - priority: 优先级（高/中/低）
+# - test_type: 测试类型（功能测试/边界测试/错误测试/集成测试/性能测试）
+
+---
+# 配置管理测试用例
+- test_case_id: TC_CONFIG_001
+  test_objective: 测试配置文件加载功能
+  preconditions: 
+    - 配置文件存在且格式正确
+    - 配置文件包含必要的配置项
+  test_steps: 
+    - 调用配置加载函数，传入配置文件路径
+    - 验证返回的配置对象是否包含所有必要的配置项
+    - 验证配置项的值是否正确
+  expected_results: 
+    - 配置加载函数执行成功，返回有效的配置对象
+    - 配置对象包含所有必要的配置项
+    - 配置项的值与配置文件中的值一致
+  test_data: 
+    - config_file: "config.yaml"
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_CONFIG_002
+  test_objective: 测试配置文件不存在的情况
+  preconditions: 
+    - 配置文件不存在
+  test_steps: 
+    - 调用配置加载函数，传入不存在的文件路径
+    - 捕获并验证异常信息
+  expected_results: 
+    - 配置加载函数抛出FileNotFoundError异常
+    - 异常信息包含"配置文件不存在"相关描述
+  test_data: 
+    - config_file: "non_existent_config.yaml"
+  priority: 中
+  test_type: 错误测试
+
+- test_case_id: TC_CONFIG_003
+  test_objective: 测试配置文件格式错误的情况
+  preconditions: 
+    - 配置文件存在但格式错误（无效的YAML格式）
+  test_steps: 
+    - 调用配置加载函数，传入格式错误的配置文件
+    - 捕获并验证异常信息
+  expected_results: 
+    - 配置加载函数抛出YAMLError或类似的解析异常
+    - 异常信息包含"配置文件格式错误"相关描述
+  test_data: 
+    - config_file: "invalid_format_config.yaml"
+  priority: 中
+  test_type: 错误测试
+
+- test_case_id: TC_CONFIG_004
+  test_objective: 测试多环境配置切换功能
+  preconditions: 
+    - 配置文件包含多个环境的配置
+    - 配置文件格式正确
+  test_steps: 
+    - 调用配置加载函数，传入环境参数"test"
+    - 验证返回的配置对象是否为测试环境配置
+    - 调用配置加载函数，传入环境参数"prod"
+    - 验证返回的配置对象是否为生产环境配置
+  expected_results: 
+    - 成功切换到测试环境配置，返回正确的测试环境配置对象
+    - 成功切换到生产环境配置，返回正确的生产环境配置对象
+    - 不同环境的配置值符合预期
+  test_data: 
+    - config_file: "config.yaml"
+    - environments: ["test", "prod"]
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_CONFIG_005
+  test_objective: 测试配置项缺失的情况
+  preconditions: 
+    - 配置文件存在且格式正确
+    - 配置文件缺少部分非必填配置项
+  test_steps: 
+    - 调用配置加载函数，传入配置文件路径
+    - 验证返回的配置对象
+  expected_results: 
+    - 配置加载函数执行成功，返回有效的配置对象
+    - 缺失的非必填配置项使用默认值
+    - 不影响其他配置项的正常加载
+  test_data: 
+    - config_file: "missing_config.yaml"
+  priority: 低
+  test_type: 边界测试
+
+---
+# 日志管理测试用例
+- test_case_id: TC_LOG_001
+  test_objective: 测试日志功能的基本使用
+  preconditions: 
+    - 日志配置正确
+    - 日志目录存在且可写
+  test_steps: 
+    - 获取日志记录器实例
+    - 写入DEBUG级别的日志
+    - 写入INFO级别的日志
+    - 写入WARNING级别的日志
+    - 写入ERROR级别的日志
+    - 写入CRITICAL级别的日志
+  expected_results: 
+    - 日志记录器初始化成功
+    - 不同级别的日志都能正确写入日志文件
+    - 日志内容包含时间戳、日志级别、日志信息
+    - 控制台输出符合预期
+  test_data: 
+    - log_messages: 
+        - debug: "这是一条DEBUG日志"
+        - info: "这是一条INFO日志"
+        - warning: "这是一条WARNING日志"
+        - error: "这是一条ERROR日志"
+        - critical: "这是一条CRITICAL日志"
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_LOG_002
+  test_objective: 测试日志文件滚动功能
+  preconditions: 
+    - 日志配置正确，设置了文件大小限制（如10KB）
+    - 日志目录存在且可写
+  test_steps: 
+    - 获取日志记录器实例
+    - 写入大量日志，超过文件大小限制
+    - 检查日志目录中的日志文件
+  expected_results: 
+    - 日志文件自动滚动，生成新的日志文件
+    - 旧日志文件被正确归档（如.log.1, .log.2）
+    - 新日志继续写入新的日志文件
+    - 日志文件数量不超过配置的最大数量
+  test_data: 
+    - log_size_limit: "10KB"
+    - log_file_count: 3
+    - large_log_message: "这是一条重复的测试日志这是一条重复的测试日志这是一条重复的测试日志这是一条重复的测试日志这是一条重复的测试日志"
+  priority: 中
+  test_type: 功能测试
+
+- test_case_id: TC_LOG_003
+  test_objective: 测试创建多个不同名称的日志记录器
+  preconditions: 
+    - 日志配置正确
+  test_steps: 
+    - 创建名为"test_logger1"的日志记录器
+    - 创建名为"test_logger2"的日志记录器
+    - 分别使用两个日志记录器写入日志
+    - 验证日志输出
+  expected_results: 
+    - 成功创建两个不同名称的日志记录器
+    - 两个日志记录器都能正常写入日志
+    - 日志中包含正确的日志记录器名称
+  test_data: 
+    - logger_names: ["test_logger1", "test_logger2"]
+  priority: 中
+  test_type: 集成测试
+
+---
+# 数据库操作测试用例
+- test_case_id: TC_DB_001
+  test_objective: 测试数据库连接功能
+  preconditions: 
+    - 数据库配置正确
+    - 数据库服务正常运行
+  test_steps: 
+    - 调用数据库连接函数
+    - 验证连接是否成功
+    - 关闭数据库连接
+  expected_results: 
+    - 数据库连接成功，返回有效的数据库连接对象
+    - 没有抛出异常
+    - 连接关闭成功
+  test_data: 
+    - db_config: 
+        - host: "localhost"
+        - port: 3306
+        - user: "test_user"
+        - password: "test_password"
+        - database: "test_db"
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_DB_002
+  test_objective: 测试数据库查询功能
+  preconditions: 
+    - 数据库连接正常
+    - 数据库中存在测试数据
+  test_steps: 
+    - 执行简单查询（SELECT * FROM test_table）
+    - 执行带条件的查询（SELECT * FROM test_table WHERE id = ?）
+    - 验证查询结果
+  expected_results: 
+    - 查询执行成功，返回查询结果
+    - 简单查询返回表中的所有数据
+    - 带条件的查询返回符合条件的数据
+    - 查询结果的字段与表结构一致
+  test_data: 
+    - query1: "SELECT * FROM test_table"
+    - query2: "SELECT * FROM test_table WHERE id = ?"
+    - query_params2: [1]
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_DB_003
+  test_objective: 测试数据库插入功能
+  preconditions: 
+    - 数据库连接正常
+    - 测试表结构已创建
+  test_steps: 
+    - 构造插入数据
+    - 执行插入操作
+    - 查询验证插入结果
+  expected_results: 
+    - 插入操作执行成功
+    - 返回有效的插入ID
+    - 查询结果显示数据已成功插入
+    - 插入的数据与原数据一致
+  test_data: 
+    - insert_data: 
+        - name: "张三"
+        - age: 25
+        - email: "zhangsan@example.com"
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_DB_004
+  test_objective: 测试数据库更新功能
+  preconditions: 
+    - 数据库连接正常
+    - 数据库中存在测试数据
+  test_steps: 
+    - 构造更新数据
+    - 执行更新操作
+    - 查询验证更新结果
+  expected_results: 
+    - 更新操作执行成功
+    - 返回受影响的行数
+    - 查询结果显示数据已成功更新
+    - 更新的数据与原数据一致
+  test_data: 
+    - update_data: 
+        - age: 26
+    - condition: 
+        - id: 1
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_DB_005
+  test_objective: 测试数据库删除功能
+  preconditions: 
+    - 数据库连接正常
+    - 数据库中存在测试数据
+  test_steps: 
+    - 执行删除操作
+    - 查询验证删除结果
+  expected_results: 
+    - 删除操作执行成功
+    - 返回受影响的行数
+    - 查询结果显示数据已成功删除
+  test_data: 
+    - condition: 
+        - id: 1
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_DB_006
+  test_objective: 测试插入重复数据的情况
+  preconditions: 
+    - 数据库连接正常
+    - 测试表已创建，包含唯一约束字段
+  test_steps: 
+    - 插入第一条数据
+    - 尝试插入相同唯一字段的重复数据
+    - 捕获并验证异常
+  expected_results: 
+    - 第一条数据插入成功
+    - 插入重复数据时抛出异常
+    - 异常信息包含"唯一约束"或"重复键"相关描述
+  test_data: 
+    - insert_data1: 
+        - name: "张三"
+        - email: "zhangsan@example.com"
+    - insert_data2: 
+        - name: "张三2"
+        - email: "zhangsan@example.com"  # 重复的email
+  priority: 中
+  test_type: 错误测试
+
+- test_case_id: TC_DB_007
+  test_objective: 测试更新不存在数据的情况
+  preconditions: 
+    - 数据库连接正常
+    - 测试表已创建
+  test_steps: 
+    - 执行更新操作，更新不存在的数据
+    - 验证更新结果
+  expected_results: 
+    - 更新操作执行成功
+    - 返回受影响的行数为0
+    - 数据库中的数据没有变化
+  test_data: 
+    - update_data: 
+        - age: 26
+    - condition: 
+        - id: 999  # 不存在的ID
+  priority: 低
+  test_type: 边界测试
+
+- test_case_id: TC_DB_008
+  test_objective: 测试删除不存在数据的情况
+  preconditions: 
+    - 数据库连接正常
+    - 测试表已创建
+  test_steps: 
+    - 执行删除操作，删除不存在的数据
+    - 验证删除结果
+  expected_results: 
+    - 删除操作执行成功
+    - 返回受影响的行数为0
+    - 数据库中的数据没有变化
+  test_data: 
+    - condition: 
+        - id: 999  # 不存在的ID
+  priority: 低
+  test_type: 边界测试
+
+- test_case_id: TC_DB_009
+  test_objective: 测试数据库事务功能
+  preconditions: 
+    - 数据库连接正常
+    - 测试表已创建
+  test_steps: 
+    - 开始事务
+    - 执行插入操作
+    - 执行更新操作
+    - 执行查询验证
+    - 回滚事务
+    - 再次查询验证
+  expected_results: 
+    - 事务开始成功
+    - 插入和更新操作执行成功
+    - 事务回滚前，查询结果显示数据已更新
+    - 事务回滚后，查询结果显示数据恢复到初始状态
+  test_data: 
+    - insert_data: 
+        - name: "王五"
+        - age: 30
+        - email: "wangwu@example.com"
+    - update_data: 
+        - age: 31
+  priority: 中
+  test_type: 集成测试
+
+---
+# 自动化库测试用例
+- test_case_id: TC_AUTO_001
+  test_objective: 测试Web自动化库初始化
+  preconditions: 
+    - Web自动化库配置正确
+    - 浏览器驱动已安装
+  test_steps: 
+    - 初始化Web自动化库（Selenium）
+    - 验证初始化结果
+    - 关闭Web自动化库
+  expected_results: 
+    - Web自动化库初始化成功，返回有效的库实例
+    - 浏览器成功启动
+    - 关闭操作成功，资源正确释放
+  test_data: 
+    - lib_type: "web"
+    - driver_type: "selenium"
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_AUTO_002
+  test_objective: 测试Web页面导航功能
+  preconditions: 
+    - Web自动化库初始化成功
+  test_steps: 
+    - 访问示例网站（https://www.example.com）
+    - 验证页面标题
+    - 验证页面内容
+  expected_results: 
+    - 成功访问网站
+    - 页面标题符合预期（"Example Domain"）
+    - 页面包含预期内容
+  test_data: 
+    - url: "https://www.example.com"
+    - expected_title: "Example Domain"
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_AUTO_003
+  test_objective: 测试Web元素操作功能
+  preconditions: 
+    - Web自动化库初始化成功
+    - 已访问测试页面
+  test_steps: 
+    - 查找页面元素（如h1标签）
+    - 获取元素文本
+    - 验证元素文本
+  expected_results: 
+    - 成功找到页面元素
+    - 成功获取元素文本
+    - 元素文本符合预期
+  test_data: 
+    - element_locator: 
+        - by: "tag name"
+        - value: "h1"
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_AUTO_004
+  test_objective: 测试无效的自动化库类型
+  preconditions: 
+    - 自动化库已安装
+  test_steps: 
+    - 尝试初始化无效类型的自动化库
+    - 捕获并验证异常
+  expected_results: 
+    - 初始化失败，抛出ValueError异常
+    - 异常信息包含"不支持的自动化类型"相关描述
+  test_data: 
+    - lib_type: "invalid_type"
+  priority: 中
+  test_type: 错误测试
+
+- test_case_id: TC_AUTO_005
+  test_objective: 测试自动化库with语句支持
+  preconditions: 
+    - 自动化库配置正确
+  test_steps: 
+    - 使用with语句初始化自动化库
+    - 在with块中执行简单操作
+    - 验证with块结束后资源是否正确释放
+  expected_results: 
+    - with语句初始化成功
+    - 操作执行成功
+    - with块结束后资源正确释放，没有内存泄漏
+  test_data: 
+    - lib_type: "web"
+    - driver_type: "selenium"
+  priority: 中
+  test_type: 集成测试
+
+- test_case_id: TC_AUTO_006
+  test_objective: 测试桌面自动化库初始化
+  preconditions: 
+    - 桌面自动化库配置正确
+    - 桌面驱动已安装（如WinAppDriver）
+  test_steps: 
+    - 初始化桌面自动化库
+    - 验证初始化结果
+    - 关闭桌面自动化库
+  expected_results: 
+    - 桌面自动化库初始化成功，返回有效的库实例
+    - 关闭操作成功，资源正确释放
+  test_data: 
+    - lib_type: "desktop"
+    - driver_type: "winappdriver"
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_AUTO_007
+  test_objective: 测试移动自动化库初始化
+  preconditions: 
+    - 移动自动化库配置正确
+  test_steps: 
+    - 初始化移动自动化库
+    - 验证初始化结果
+    - 关闭移动自动化库
+  expected_results: 
+    - 移动自动化库初始化成功，返回有效的库实例
+    - 关闭操作成功，资源正确释放
+  test_data: 
+    - lib_type: "mobile"
+    - driver_type: "appium"
+  priority: 高
+  test_type: 功能测试
+
+---
+# 测试用例读取测试用例
+- test_case_id: TC_TESTCASE_001
+  test_objective: 测试读取JSON格式测试用例
+  preconditions: 
+    - JSON测试用例文件存在且格式正确
+  test_steps: 
+    - 调用testcase_reader.read_testcases函数，传入JSON文件路径
+    - 验证返回的测试用例列表
+  expected_results: 
+    - 函数执行成功，返回测试用例列表
+    - 测试用例列表包含所有测试用例
+    - 每个测试用例包含必要的字段
+  test_data: 
+    - file_path: "test_cases.json"
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_TESTCASE_002
+  test_objective: 测试读取Excel格式测试用例
+  preconditions: 
+    - Excel测试用例文件存在且格式正确
+  test_steps: 
+    - 调用testcase_reader.read_testcases函数，传入Excel文件路径
+    - 验证返回的测试用例列表
+  expected_results: 
+    - 函数执行成功，返回测试用例列表
+    - 测试用例列表包含所有测试用例
+    - 每个测试用例包含必要的字段
+  test_data: 
+    - file_path: "test_cases.xlsx"
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_TESTCASE_003
+  test_objective: 测试读取Markdown格式测试用例
+  preconditions: 
+    - Markdown测试用例文件存在且格式正确
+  test_steps: 
+    - 调用testcase_reader.read_testcases函数，传入Markdown文件路径
+    - 验证返回的测试用例列表
+  expected_results: 
+    - 函数执行成功，返回测试用例列表
+    - 测试用例列表包含所有测试用例
+    - 每个测试用例包含必要的字段
+  test_data: 
+    - file_path: "test_cases.md"
+  priority: 高
+  test_type: 功能测试
+
+- test_case_id: TC_TESTCASE_004
+  test_objective: 测试写入测试用例结果
+  preconditions: 
+    - 测试用例文件存在且格式正确
+  test_steps: 
+    - 调用testcase_reader.write_testcase_result函数，写入测试结果
+    - 读取文件验证结果写入
+  expected_results: 
+    - 函数执行成功
+    - 测试结果成功写入到测试用例文件中
+    - 读取结果与写入结果一致
+  test_data: 
+    - file_path: "test_cases.json"
+    - case_id: "TC_CONFIG_001"
+    - actual_result: "测试通过"
+  priority: 中
+  test_type: 功能测试

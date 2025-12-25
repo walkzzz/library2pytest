@@ -1,0 +1,21 @@
+pytest
+allure-pytest
+pyyaml
+requests
+# 测试用例读取依赖
+openpyxl
+pandas
+markdown
+beautifulsoup4
+# Web自动化库
+selenium
+playwright
+# 桌面自动化库
+pywinauto
+pyautogui
+# 移动自动化库
+appium-python-client
+# 其他工具
+pytest-xdist
+pytest-rerunfailures
+pytest-ordering
